@@ -29,11 +29,22 @@ export class HomePage {
     );
     await this.searchSubmitButton.click();
     await searchResponse;
+    // Wait for Angular to re-render the product cards with the search result
+    await expect(this.productTitles.first()).toContainText(new RegExp(keyword, 'i'));
   }
 
   async getVisibleProductNames(): Promise<string[]> {
     await expect(this.productTitles.first()).toBeVisible();
     const names = await this.productTitles.allTextContents();
     return names.map((name) => name.trim());
+  }
+
+  // Helpers used by search-out-of-stock.spec.ts
+  productCardByName(productName: string): Locator {
+    return this.page.locator('a.card', { hasText: productName });
+  }
+
+  outOfStockBadgeForProduct(productName: string): Locator {
+    return this.productCardByName(productName).getByText('Out of stock');
   }
 }
