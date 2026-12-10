@@ -5,7 +5,9 @@ export class HomePage {
   readonly searchInput: Locator;
   readonly searchSubmitButton: Locator;
   readonly searchResetButton: Locator;
+  readonly sortSelect: Locator;
   readonly productTitles: Locator;
+  readonly productPrices: Locator;
   readonly noResultsMessage: Locator;
 
   constructor(page: Page) {
@@ -13,7 +15,9 @@ export class HomePage {
     this.searchInput = page.getByRole('textbox', { name: 'Search' });
     this.searchSubmitButton = page.getByRole('button', { name: 'Search' });
     this.searchResetButton = page.getByRole('button', { name: 'X' });
+    this.sortSelect = page.getByRole('combobox'); 
     this.productTitles = page.getByRole('heading', { level: 5 });
+    this.productPrices = page.locator('[data-test="product-price"]');
     this.noResultsMessage = page.getByText('There are no products found.');
   }
 
@@ -29,8 +33,13 @@ export class HomePage {
     );
     await this.searchSubmitButton.click();
     await searchResponse;
-    // Wait for Angular to re-render the product cards with the search result
     await expect(this.productTitles.first()).toContainText(new RegExp(keyword, 'i'));
+  }
+
+  async sortBy(label: 'Name (A - Z)' | 'Name (Z - A)' | 'Price (Low - High)' | 'Price (High - Low)') {
+    const firstPriceBefore = (await this.productPrices.first().textContent())?.trim() ?? '';
+    await this.sortSelect.selectOption({ label });
+    await expect(this.productPrices.first()).not.toHaveText(firstPriceBefore);
   }
 
   async getVisibleProductNames(): Promise<string[]> {
@@ -39,7 +48,12 @@ export class HomePage {
     return names.map((name) => name.trim());
   }
 
-  // Helpers used by search-out-of-stock.spec.ts
+  async getVisibleProductPrices(): Promise<number[]> {
+    await expect(this.productPrices.first()).toBeVisible();
+    const rawPrices = await this.productPrices.allTextContents();
+    return rawPrices.map((text) => Number(text.replace(/[^0-9.]/g, '')));
+  }
+
   productCardByName(productName: string): Locator {
     return this.page.locator('a.card', { hasText: productName });
   }
