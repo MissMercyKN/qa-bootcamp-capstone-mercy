@@ -1,35 +1,39 @@
-import { Page, Locator } from '@playwright/test';
+import { expect, Locator, Page } from '@playwright/test';
 
 export class HomePage {
   readonly page: Page;
   readonly searchInput: Locator;
   readonly searchSubmitButton: Locator;
+  readonly searchResetButton: Locator;
+  readonly productTitles: Locator;
+  readonly noResultsMessage: Locator;
 
   constructor(page: Page) {
     this.page = page;
-    // All locators live ONLY inside the Page Object
-    this.searchInput = page.locator('[data-test="search-query"]');
-    this.searchSubmitButton = page.locator('[data-test="search-submit"]');
+    this.searchInput = page.getByRole('textbox', { name: 'Search' });
+    this.searchSubmitButton = page.getByRole('button', { name: 'Search' });
+    this.searchResetButton = page.getByRole('button', { name: 'X' });
+    this.productTitles = page.getByRole('heading', { level: 5 });
+    this.noResultsMessage = page.getByText('There are no products found.');
   }
 
-  // Action 1: Navigate to the catalog page
   async goto() {
-    await this.page.goto('/');
+    await this.page.goto('https://practicesoftwaretesting.com');
+    await expect(this.productTitles.first()).toBeVisible();
   }
 
-  // Action 2: Type a search keyword and click Search
-  async searchFor(term: string) {
-    await this.searchInput.fill(term);
+  async searchFor(keyword: string) {
+    await this.searchInput.fill(keyword);
+    const searchResponse = this.page.waitForResponse(
+      (res) => res.url().includes('/products/search') && res.status() === 200
+    );
     await this.searchSubmitButton.click();
+    await searchResponse;
   }
 
-  // Helper 1: Get a specific product card by its visible name
-  productCardByName(name: string): Locator {
-    return this.page.locator('.card', { hasText: name });
-  }
-
-  // Helper 2: Get the "Out of stock" badge inside that specific product card
-  outOfStockBadgeForProduct(name: string): Locator {
-    return this.productCardByName(name).locator('[data-test="out-of-stock"]');
+  async getVisibleProductNames(): Promise<string[]> {
+    await expect(this.productTitles.first()).toBeVisible();
+    const names = await this.productTitles.allTextContents();
+    return names.map((name) => name.trim());
   }
 }
