@@ -1,136 +1,105 @@
 # Test Plan: Toolshop Release 2.4 — Product Search, Filter, and Sort
 
 **Release Target:** Toolshop Release 2.4 (Product Search, Category & Price Filtering, and Sorting)  
-**Environment Caveat:** Testing is performed against the live Toolshop site and API because no separate staging or release-candidate build is available. Our Friday release recommendation rests explicitly on the live site matching Release 2.4; if parity cannot be confirmed, a conditional recommendation will be issued.
+**Environment Caveat:** Testing runs against the live Toolshop website and API because no separate staging build is available. Our Friday release recommendation assumes the live site matches Release 2.4; if we cannot be sure of that, we will issue a conditional recommendation.
 
 ---
 
 ## 1. Scope
 
-The following features and behaviors for Toolshop Release 2.4 are **in scope** for testing across the UI and API:
+The following features for Toolshop Release 2.4 are **in scope** across the website (UI) and API:
 
-* **Keyword Product Search (UI & `GET /products/search`):**
-  * Exact, partial-substring, and case-insensitive product name searches (e.g., `"pliers"`, `"PLIERS"`, `"pli"`).
-  * Negative and boundary inputs: empty query, whitespace-only query (`"   "`), special characters, and zero-match keywords (`"zzzzzz"`), plus clearing/resetting active search terms.
-* **Category & Price Range Filtering (UI & `GET /products`):**
-  * Single-category and multi-category selection (`by_category`), plus unchecking/resetting category filters.
-  * Price range filtering (`between=price,min,max`), including inclusive lower and upper boundary checks (`>= min` and `<= max`).
-* **Combined Search + Filter Flows:**
-  * Applying a keyword search simultaneously with category and/or price range filters to verify whether active criteria narrow results together (`AND`) or overwrite one another.
-* **Sorting Controls (UI & `sort=`):**
-  * All four sort options: **Name (A – Z)**, **Name (Z – A)**, **Price (Low – High)**, and **Price (High – Low)** on both unfiltered and filtered product lists.
-* **UI vs. API Parity & Response Speed:**
-  * Cross-checking UI product card counts, titles, prices, and `"Out of stock"` badges against `GET /products` and `GET /products/search` JSON responses, alongside API response latency checks (`< 1,000 ms`).
+* **Product Search (UI & `GET /products/search`):**
+  * Searching with exact names, partial words anywhere in the product name, and different capitalization (e.g., `"pliers"`, `"PLIERS"`, `"pli"`).
+  * Handling spaces at the start or end (`"  pliers  "`), blank searches (restoring the full catalogue), special characters (`"@#$%"`), and searches with no matches (`"zzzzzz"`).
+* **Category & Price Filters (UI & `GET /products`):**
+  * Filtering by single and multiple categories (`by_category`) and clearing filters.
+  * Filtering by a price range (`between=price,min,max`), including both the minimum and maximum price ends.
+* **Using Search and Filters Together:**
+  * Applying a search keyword, category filter, and price range at the same time so all rules apply together.
+* **Sorting Results (UI & `sort=`):**
+  * Sorting all matching results by **Name (A – Z)**, **Name (Z – A)**, **Price (Low – High)**, and **Price (High – Low)**.
+* **Website vs. API Match & Speed:**
+  * Checking that product names, prices, item counts, and `"Out of stock"` labels match between the UI and API, and that results load within **2 seconds**.
 
 ---
 
 ## 2. Exclusions
 
-The following areas are **excluded** from this test plan to keep our three-day test window focused on high-risk product discovery flows:
+The following areas are **excluded** so our test effort stays focused on the core Release 2.4 requirements:
 
-* **Sort persistence across filter resets (`Low` Likelihood / `Low` Impact):**
-  * *Reason:* Ranked lowest in our risk assessment; needing to re-select a sort option after resetting filters is a minor annoyance rather than a blocker to finding or purchasing products.
-* **Brand & Eco-Label Filter Combinations:**
-  * *Reason:* The Release 2.4 brief specifies narrowing results by **category** and **price range** only; testing brand or eco-label filter combinations adds matrix bloat outside release scope.
-* **Downstream Cart, Checkout, User Authentication, and Account Management:**
-  * *Reason:* Outside Release 2.4 scope (product search, filter, and sort only).
-* **Cross-Browser Matrix (Firefox/WebKit) & High-Volume Load/Stress Testing:**
-  * *Reason:* Our CI pipeline executes on Chromium in Ubuntu, and running heavy load tests against a shared live training site is inappropriate without a dedicated staging environment.
+* **Keeping sort order after clearing filters (`Low` Likelihood / `Low` Impact):**
+  * *Why excluded:* Ranked lowest on our risk list; re-selecting sort after clearing filters is only a minor annoyance.
+* **Mobile layout, accessibility audits, and maximum search character length:**
+  * *Why excluded:* Marked *"Not decided"* by the Product Owner for this release.
+* **Brand & Eco-Label Filters:**
+  * *Why excluded:* The brief only asks for category and price range filters.
+* **Shopping Cart, Checkout, Login, and Account Pages:**
+  * *Why excluded:* Outside Release 2.4 scope (product search, filter, and sort only).
+* **Other Browsers (Firefox/Safari) & Heavy Traffic Testing:**
+  * *Why excluded:* CI runs on Chrome in Ubuntu, and heavy load testing is not appropriate on a shared live site.
 
 ---
 
 ## 3. Assumptions
 
-Because the Product Owner's responses arrive tomorrow morning, all test scenarios below are written against these explicit working assumptions (to be checked against PO answers tomorrow):
+Where the Product Owner's answers settled a question, the scenario source below now cites **The product owner's answers**. We keep explicit assumptions for items marked *"Not decided"* or not covered:
 
-* **Assumption A1 (Search Matching & Whitespace):** Keyword search matches partial substrings case-insensitively across product names, trims leading/trailing whitespace, and resets to the full catalog on empty or whitespace-only input.
-* **Assumption A2 (Combined Search + Filters):** Active keyword search, category selections, and price range bounds combine with `AND` logic so returned products satisfy every active filter simultaneously.
-* **Assumption A3 (Multi-Category & Price Bounds):** Multiple selected categories combine with `OR` logic (matching any checked category), and min/max price slider values are inclusive (`>= min` and `<= max`).
-* **Assumption A4 (Sorting Behavior):** All four sort options (`Name A–Z`, `Name Z–A`, `Price Low–High`, `Price High–Low`) order results strictly by product name or numeric price.
-* **Assumption A5 (Out-of-Stock Visibility):** Out-of-stock products remain visible in search and filter results provided they display a clear `"Out of stock"` badge on the product card.
-* **Assumption A6 (Performance Threshold):** API search/filter calls returning `HTTP 200` in under `1,000 ms` and UI product grid updates rendering within `2 seconds` satisfy the brief's *"quick"* requirement.
+* **Assumption A1 (Price tie-breaking — Not decided by PO):** When two products have the exact same price, any consistent order between them is acceptable as long as prices are sorted in the right direction.
+* **Assumption A2 (Multiple categories):** Checking two or more categories shows products matching **any** selected category (`OR` logic).
+* **Assumption A3 (Out-of-stock items):** Out-of-stock products remain visible in search and filter results as long as they show an `"Out of stock"` label.
 
 ---
 
 ## 4. Risks
 
-Risks are rated by **Likelihood** and **Impact** (`Low`, `Medium`, `High`) and ordered from riskiest to least risky:
+Risks are ordered from highest to lowest based on likelihood and shopper/business impact:
 
 | Risk | Likelihood | Impact | Why (Shopper & Business Impact) | A Test Idea |
 | :--- | :--- | :--- | :--- | :--- |
-| **Search returns no results or wrong products for valid product names** | High | High | Shoppers cannot find items they intend to buy and leave the site, directly hurting conversion. | Search for a known keyword in lowercase, uppercase, and partial substring form (`"pliers"`, `"PLIERS"`, `"pli"`) in UI and API. |
-| **Combining search with category or price filters overwrites one filter instead of narrowing results** | High | High | Search uses `/products/search` while filters use `/products`; if they overwrite each other, shoppers see unrelated items or empty pages. | Apply a keyword search alongside a category and price range filter and verify every returned item matches all active criteria. |
-| **UI displays different products, counts, or prices than the backend API** | Medium | High | Mismatched data between frontend cards and `GET /products` / `GET /products/search` misleads shoppers on price and availability. | Run an identical search and price-range query in both UI and API and compare result counts, product titles, and prices 1-for-1. |
-| **Price range filter excludes boundary items or returns products outside the selected min/max range** | Medium | High | Budget-conscious shoppers either miss valid boundary-priced items or see unaffordable items outside their filter. | Filter by `between=price,10,20` and verify every returned product price is `>= 10` and `<= 20`, including exact boundary values. |
-| **Sort by Price (Low–High / High–Low) or Name (A–Z / Z–A) orders results incorrectly** | Medium | Medium | Broken sorting frustrates comparison shopping (e.g., expensive tools appearing at the top when sorted cheapest-first). | Select each of the four sort options in UI and `sort=` in API and assert adjacent items in the list are strictly ordered. |
-| **Selecting multiple categories uses `AND` instead of `OR` (returning zero results) or fails to clear on reset** | Medium | Medium | Checking two categories (e.g., *Pliers* and *Hammers*) is a common browsing pattern; `AND` logic causes a dead-end empty screen. | Check two category boxes at once and verify items from either category appear; uncheck both and confirm full catalog restores. |
-| **Search or filter requests fail under special characters, whitespace-only input, or slow network responses** | Medium | Medium | Accidental spaces (`"   "`), punctuation (`"hammer!"`), or slow API latency (`> 1,000 ms`) can trigger unhandled errors or frozen grids. | Submit empty, whitespace-only, and special-character queries in UI and API to verify graceful `200` responses under `1,000 ms`. |
-| **Out-of-stock products appear without clear badges or clutter top results without warning** | Low | Medium | Shoppers click into an item expecting to buy it only to discover it cannot be ordered. | Search for an out-of-stock product and verify the `"Out of stock"` badge is clearly visible on its result card. |
-| **Active sort selection resets silently when a shopper applies or clears a filter** | Low | Low | Minor annoyance when a shopper must re-select their sort order after adjusting filters. *(Excluded per Section 2)* | Set sort to `Price (Low - High)`, apply a category filter, and check whether price order remains intact. |
+| **Search returns no results or wrong products for valid product names** | High | High | Shoppers cannot find items they want to buy and leave the site. | Search `"pliers"`, `"PLIERS"`, and `"pli"` in UI and API and verify matching items return. |
+| **Combining search with category or price filters overwrites one filter instead of applying all together** | High | High | Search uses `/products/search` while filters use `/products`; if they overwrite each other, shoppers see wrong results. | Enter a search keyword, pick a category and price range, and check that every shown item matches all three. |
+| **UI shows different products, counts, or prices than the API** | Medium | High | Mismatched prices or items between the website and API confuse shoppers and break trust. | Run the same search and price filter in UI and API and compare counts, names, and prices. |
+| **Price range filter leaves out boundary items or shows products outside the chosen range** | Medium | High | Shoppers miss valid items priced right on the min/max limit or see items outside their budget. | Filter by `between=price,min,max` using a real product's price as the boundary and check inclusive results. |
+| **Sorting by Name or Price orders results wrongly or only sorts the current page** | Medium | Medium | Broken or page-only sorting hides cheaper or matching items on later pages. | Check `sort=` in API and UI dropdown across all 4 options and verify adjacent items follow the chosen order. |
+| **Selecting multiple categories uses `AND` instead of `OR` or fails to reset** | Medium | Medium | Checking two categories (e.g., *Pliers* and *Hammers*) could return zero results instead of showing both. | Check two categories at once and verify items from either category appear; uncheck both to reset. |
+| **Spaces, special characters, or slow responses (> 2s) break search** | Medium | Medium | Leading/trailing spaces or punctuation can cause server errors or slow pages. | Test `"  pliers  "`, `"@#$%"`, and empty search to confirm `200 OK` and response under 2 seconds. |
+| **Out-of-stock items appear without a clear label** | Low | Medium | Shoppers click into an item expecting to buy it only to find it cannot be ordered. | Find an out-of-stock item and confirm the `"Out of stock"` badge appears on its card. |
+| **Sort order resets when clearing filters** | Low | Low | Minor annoyance requiring the shopper to re-select sort. *(Excluded per Section 2)* | Apply sort, clear filters, and observe whether sort stays active. |
 
 ---
 
 ## 5. Scenarios
 
-Scenarios are ordered from highest risk to lowest risk and include positive, negative, and boundary cases. Every expected result cites a valid source (**The brief**, **API documentation**, or a stated **Assumption**—never *"what the app does today"*):
+Scenarios are ordered from riskiest to least risky. Every expected result cites a valid source (**The brief**, **The product owner's answers**, **API documentation**, or a stated **Assumption**):
 
 | ID | Scenario | Steps | Expected Result | Source of Expected Result | UI or API | Automate? (Yes/No + Why) |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| **TC-01** | Search by valid product keyword (exact, uppercase, and partial substring) | 1. Send `GET /products/search?q=pliers`, `q=PLIERS`, and `q=pli`.<br>2. Enter `"pliers"` in the UI search bar and submit. | API returns `HTTP 200` with non-empty `data[]` where every item name contains `"pliers"` (case-insensitive); `"pli"` returns a superset including `"pliers"` items; UI renders matching cards. | The brief + API documentation + Assumption A1 | Both (UI & API) | **Yes** — Core positive search flow covering our #1 risk; fast and deterministic. |
-| **TC-02** | Search negative & boundary inputs (non-existent keyword, empty, whitespace-only, special characters) | 1. Search `"zzzzzz"` in UI and `GET /products/search?q=zzzzzz`.<br>2. Submit whitespace `"   "`, special characters `"@#$%"`, and then clear the search box (`X`). | Non-existent and special-character queries return `HTTP 200` with `total: 0` and `"There are no products found."` in UI (no `500` errors); empty/cleared search restores the full product catalog. | The brief + API documentation + Assumption A1 | Both (UI & API) | **Yes** — Prevents regressions on dead-end empty states and unhandled server errors. |
-| **TC-03** | Combine keyword search + category filter + price range filter | 1. In the UI, search `"pliers"`, check a matching category (e.g., *Pliers*), and set a price range (e.g., `10` to `25`).<br>2. Inspect displayed cards and network requests. | Every displayed product satisfies all three active criteria simultaneously: name matches `"pliers"`, category matches selected checkbox, and `10 <= price <= 25`. | The brief + Assumption A2 | UI | **Yes** — Targets our #2 risk (search and filter endpoints overwriting each other). |
-| **TC-04** | UI vs. API parity check for search and price-range filter | 1. Query `GET /products/search?q=hammer` and `GET /products?between=price,1,20`.<br>2. Run the exact same search and price filter in the UI. | UI displayed product count, product names, and formatted prices match the API `total` and `data[]` fields 1-for-1. | The brief + API documentation | Both (UI & API) | **Yes** — Automated API/UI cross-check catches frontend mapping bugs immediately. |
-| **TC-05** | Filter by price range including exact lower and upper boundaries | 1. Call `GET /products?between=price,10,20` (and test an exact price boundary `between=price,X,X` using a dynamically fetched product price `X`).<br>2. Apply the same range in the UI slider. | API returns `HTTP 200` and every returned product has `price >= min` and `price <= max`; a range where `min == max == X` includes the product priced at `X`. | The brief + API documentation + Assumption A3 | Both (UI & API) | **Yes** — Boundary validation (`>=` / `<=`) is ideal for fast, repeatable API assertions. |
-| **TC-06** | Filter by single category, multiple categories (`OR` logic), and reset | 1. Fetch two valid category IDs from `GET /categories`.<br>2. Call `GET /products?by_category={id1}` and `GET /products?by_category={id1},{id2}`.<br>3. Check both categories in UI, then uncheck both. | Single category returns only items in `{id1}`; multi-category returns items belonging to `{id1}` OR `{id2}` (`total >= single total`); unchecking restores unfiltered catalog. | The brief + API documentation + Assumption A3 | Both (UI & API) | **Yes** — Verifies `OR` multi-select logic and filter reset without hard-coding IDs. |
-| **TC-07** | Sort results by Name (`A–Z`, `Z–A`) and Price (`Low–High`, `High–Low`) | 1. Call `GET /products?sort=name,asc`, `name,desc`, `price,asc`, and `price,desc`.<br>2. Select all four options in the UI sort dropdown. | Each returned list is strictly ordered: `name,asc` and `name,desc` follow alphabetical order; `price,asc` has `item[i].price <= item[i+1].price` and `price,desc` has `item[i].price >= item[i+1].price`. | The brief + API documentation + Assumption A4 | Both (UI & API) | **Yes** — Adjacent-element sorting assertions are rock-solid and catch swapped sort directions. |
-| **TC-08** | Out-of-stock product visibility and badge clarity in search/filter results | 1. Locate an out-of-stock product via `GET /products` (`in_stock: false`) and search its name in the UI. | Out-of-stock product appears in search results with a clearly visible `"Out of stock"` badge on its product card. | The brief + Assumption A5 | UI | **No (Manual Exploratory)** — Dynamic stock availability can fluctuate; fast to verify visually during exploratory sweeps. |
-| **TC-09** | API response latency check for search and filtered product queries | 1. Measure response time for `GET /products/search?q=pliers` and `GET /products?between=price,1,50&sort=price,asc`. | Both endpoints return `HTTP 200` in under `1,000 ms`, and UI product grid updates within `2 seconds`. | The brief + Assumption A6 | API | **Yes** — Lightweight timing assertion in API tests flags performance degradation early. |
+| **TC-01** | Search by valid product keyword (exact, uppercase, partial) | 1. Call `GET /products/search?q=pliers`, `q=PLIERS`, and `q=pli`.<br>2. Search `"pliers"` in the UI search bar. | Returns `HTTP 200` with matching items regardless of capital letters, matching partial words anywhere in the name; UI matches API results. | The brief + The product owner's answers + API documentation | Both (UI & API) | **Yes (#1)** — Core search flow covering our highest risk; fast and repeatable. |
+| **TC-03** | Combine search keyword + category filter + price range | 1. In the UI, search `"pliers"`, select a matching category, and set a price range.<br>2. Inspect all displayed product cards. | All three rules apply together: every shown product matches `"pliers"`, the selected category, and the price range. | The brief + The product owner's answers | UI | **Yes (#2)** — Protects our #2 risk so filters narrow search instead of overwriting it. |
+| **TC-05** | Filter by price range including both minimum and maximum ends | 1. Fetch a real product price `X` from `GET /products`.<br>2. Call `GET /products?between=price,X,X` and `between=price,10,20`. | Both ends of the price range are included (`price >= min` and `price <= max`), and the product priced at `X` is returned. | The brief + The product owner's answers + API documentation | API | **Yes (#3)** — Dynamic price lookup tests exact boundaries without hard-coding values. |
+| **TC-07** | Sort all results by Name (`A–Z`, `Z–A`) and Price (`Low–High`, `High–Low`) | 1. Call `GET /products?sort=name,asc`, `name,desc`, `price,asc`, `price,desc`.<br>2. Test the UI sort dropdown. | Sorting applies across all results in the right alphabetical or numeric order; equal prices keep a valid non-failing order. | The brief + The product owner's answers + Assumption A1 | Both (UI & API) | **Yes (#4)** — Comparing adjacent items works regardless of catalogue size. |
+| **TC-02** | Search edge cases (spaces, special characters, empty, no match) | 1. Call `GET /products/search` with `"  pliers  "`, `"@#$%"`, `""`, and `"zzzzzz"`.<br>2. Check UI empty/no-match state. | Spaces at start/end are ignored; special characters act as plain text without errors; empty search shows full catalogue; no-match shows a clear message. | The product owner's answers + API documentation | Both (UI & API) | **Yes (#5)** — Fast API checks prevent regressions on blank or unusual inputs. |
+| **TC-04** | Full UI vs. API catalogue comparison across search and filters | 1. Compare UI cards against `GET /products` across multiple pages. | UI product names, prices, and totals match API responses. | The brief + API documentation | Both (UI & API) | **No** — `TC-01` and `TC-07` already verify UI/API match on core flows without multi-page pagination complexity. |
+| **TC-06** | Multi-category `OR` filter and filter reset | 1. Fetch two category IDs from `GET /categories` and filter by both. | Products from either category appear (`OR`); unchecking restores full list. | The brief + API documentation + Assumption A2 | API | **No** — Left out to keep Thursday's 5-test automation list realistic and rock-solid. |
+| **TC-08** | Out-of-stock label visibility | 1. Find an out-of-stock item and search its name in the UI. | Out-of-stock product displays a clear `"Out of stock"` label. | The brief + Assumption A3 | UI | **No (Manual)** — Live stock status changes; quick to verify visually. |
+| **TC-09** | Response speed within 2 seconds | 1. Measure response time for search and filter requests. | Responses complete within 2 seconds under normal conditions. | The brief + The product owner's answers | API | **No (Built into TC-01/05)** — Checked via Playwright's built-in assertion timeouts. |
 
 ---
 
 ## 6. Test Data and Environment
 
-### Environment
-* **UI Under Test:** `https://practicesoftwaretesting.com` (Chromium desktop browser via Playwright `@playwright/test`).
-* **API Under Test:** `https://api.practicesoftwaretesting.com` (`GET /products`, `GET /products/search`, `GET /categories`).
-* **CI Execution Environment:** GitHub Actions (`ubuntu-latest`, Node.js LTS, Chromium with `--with-deps`, HTML report artifact retained for 7 days).
-
-### Test Data Strategy (Dynamic — Zero Hard-Coded IDs or Counts)
-Because the live Toolshop catalog updates during the week, **no test will hard-code total product counts or specific database IDs**:
-* **Keyword inputs:** Standard tool terms (`"pliers"`, `"hammer"`), case variations (`"PLIERS"`), partial prefixes (`"pli"`), whitespace (`"   "`), special characters (`"@#$%"`), and guaranteed non-matches (`"zzzzzz"`).
-* **Dynamic Category IDs:** Tests fetch live category IDs dynamically at runtime via `GET /categories` before issuing `by_category` filter requests.
-* **Dynamic Price Boundaries:** Boundary tests read an actual product's `price` from `GET /products` at runtime and test `between=price,{price},{price}` so the test never breaks if catalog prices change.
+* Website (UI): `https://practicesoftwaretesting.com` (Chrome via Playwright).
+* API: `https://api.practicesoftwaretesting.com` (`GET /products`, `GET /products/search`, `GET /categories`).
+* CI Environment: GitHub Actions (`ubuntu-latest`, Node.js, Chrome, HTML report artifact).
+* No Hard-Coded Data: Because the Toolshop catalogue changes during the week, tests never hard-code product IDs or total product counts. Prices and IDs are fetched dynamically from `GET /products` at runtime.
 
 ---
 
 ## 7. Release Criteria
 
-On Friday, QA will issue one of three release recommendations (**Ship**, **Hold**, or **Ship with known risks**) based on the following concrete gates:
+On Friday, QA will recommend Ship, Ship with known risks, or Hold using these rules:
 
-### 1. Ship (Recommended for Release)
-* **100%** of automated UI and API tests (`TC-01` through `TC-07`, `TC-09`) pass in GitHub Actions CI (`0` failures).
-* **Zero** open **High-severity** or **Critical** defects across keyword search, category/price filtering, combined search + filter flows, or sorting.
-* UI and API return consistent product names, prices, and counts for identical queries, and API search/filter endpoints respond in `< 1,000 ms` (`HTTP 200`).
-* Recommendation explicitly notes that sign-off rests on the live Toolshop site matching Release 2.4.
-
-### 2. Ship with Known Risks (Conditional Release)
-* All core search, filter, and sort journeys work accurately (`0` data-loss or blocker bugs), **and** any remaining open defects are strictly **Low** or **Medium** severity with clear user workarounds (for example, sort order resetting when filters are cleared, or minor formatting quirks on empty-state labels).
-* Every known risk is documented with reproduction steps, evidence, and impact in the Friday release report so the Product Owner can accept them explicitly.
-
-### 3. Hold (Do Not Release)
-QA will recommend **Hold** if **any** of the following conditions occur:
-* **Broken Core Search (`TC-01` / `TC-02`):** Searching for valid existing product names returns zero results, wrong products, or `500` server errors.
-* **Broken Filtering or Combined Search + Filter (`TC-03` / `TC-05` / `TC-06`):** Price range filtering returns products outside `[min, max]`, category filtering fails to narrow results, or combining search + filters silently drops active criteria.
-* **Inverted or Broken Sorting (`TC-07`):** Selecting `Price (Low - High)`, `Price (High - Low)`, `Name (A - Z)`, or `Name (Z - A)` leaves results unsorted or sorted in the opposite direction.
-* **UI / API Data Mismatch (`TC-04`):** The UI displays different product prices or items than the backend API for the same query, creating direct customer pricing discrepancies.
-
----
-
-### Quick Commands to Save & Push `docs/test-plan.md` to GitHub
-
-1. Paste the Markdown above into `docs/test-plan.md` in VS Code and save (`Ctrl + S`).
-2. Commit and push to `main` so you have a direct GitHub link to submit:
-   ```powershell
-   git add docs/test-plan.md
-   git commit -m "Add complete Release 2.4 test plan in docs/test-plan.md"
-   git push origin main
+* Ship: All 5 automated UI and API tests pass in CI (`0` failures), no High/Critical bugs exist in search, filtering, or sorting, responses complete within 2 seconds, and the recommendation states it rests on the live site matching Release 2.4.
+* Ship with known risks: Core search, filtering, and sorting work reliably, and any open bugs are Low or Medium severity with clear workarounds documented for the Product Owner.
+* Hold: Any core search fails to find valid items or throws server errors, combined search + filters drop active criteria, price filters ignore inclusive boundaries, sorting orders items backwards, or UI prices/items disagree with the API.
